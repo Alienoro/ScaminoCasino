@@ -1,0 +1,47 @@
+### 1. Skapa en plånbok för användare 1 (med 1000 kr startsaldo)
+POST http://localhost:8082/api/wallets
+Content-Type: application/json
+
+{
+  "userId": 1,
+  "initialBalance": 1000.00,
+  "currency": "SEK"
+}
+
+### 2. Gör en insats (BET) i ett spel (simulerar anrop från Sebastians game-service)
+POST http://localhost:8082/api/transactions
+Content-Type: application/json
+
+{
+  "userId": 1,
+  "type": "BET",
+  "amount": 250.00,
+  "gameSessionId": 10,
+  "description": "Insats i Roulette"
+}
+
+### 3. Registrera en vinst (WIN)
+POST http://localhost:8082/api/transactions
+Content-Type: application/json
+
+{
+  "userId": 1,
+  "type": "WIN",
+  "amount": 500.00,
+  "gameSessionId": 10,
+  "description": "Vinst i Roulette"
+}
+
+### 4. Hämta plånboken med ALLA relaterade transaktioner (uppfyller G-kravet för tabellrelationer)
+GET http://localhost:8082/api/wallets/user/1
+
+### 5. Uppdatera beskrivningen på transaktion 1 (PUT)
+PUT http://localhost:8082/api/transactions/1
+Content-Type: application/json
+
+{
+  "description": "Uppdaterad beskrivning: Roulette runda 1"
+}
+
+### 6. Ta bort transaktion 2 (DELETE)
+DELETE http://localhost:8082/api/transactions/2
