@@ -4,15 +4,39 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Scamino Casino</title>
-    <link rel="stylesheet" href="style.css">
+    <style>
+        body { font-family: system-ui, sans-serif; background: #14101f; color: #eee; margin: 0; }
+        main { max-width: 760px; margin: 0 auto; padding: 24px; }
+        h1 { color: #f5c542; }
+        .btn { padding: 8px 14px; border: 0; border-radius: 6px; cursor: pointer;
+            background: #f5c542; color: #222; font-weight: 600;
+            text-decoration: none; display: inline-block; }
+        .hero { text-align: center; padding-top: 40px; }
+        .hero h1 { font-size: 3rem; margin-bottom: 8px; }
+        .hero p { color: #b9aedb; margin-bottom: 36px; }
+        .service-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 24px; }
+        .service-nav a { text-decoration: none; padding: 8px 14px; border-radius: 8px; background: #2d2447; color: #eee; font-size: 0.9rem; font-weight: 600; border: 1px solid #4a3b73; }
+        .service-nav a:hover { border-color: #f5c542; }
+        .service-nav a.active { background: #f5c542; color: #222; border-color: #f5c542; }
+        .menu { display: flex; flex-direction: column; gap: 16px; max-width: 320px; margin: 0 auto; }
+        .menu .btn { font-size: 1.2rem; padding: 16px; }
+        .menu .play { background: #46d37a; font-size: 1.6rem; padding: 22px; }
+        .menu .secondary { background: #3a2f5a; color: #eee; }
+    </style>
 </head>
 <body>
 <main class="hero">
+    <nav class="service-nav" aria-label="Tjänster">
+        <a href="http://localhost:8081/" class="active">Users (:8081)</a>
+        <a href="http://localhost:8082/">Transactions (:8082)</a>
+        <a href="http://localhost:8083/">Games (:8083)</a>
+    </nav>
+
     <h1>🎰 Scamino Casino</h1>
     <p>Snurra hjulet och testa lyckan!</p>
 
     <nav class="menu">
-        <a class="btn play" href="play.html">▶ Spela</a>
+        <a class="btn play" href="http://localhost:8083/">▶ Spela</a>
         <a class="btn" href="users.html">👥 Spelare</a>
         <a class="btn secondary" href="/h2-console" target="_blank">🛠 Databas (H2)</a>
     </nav>

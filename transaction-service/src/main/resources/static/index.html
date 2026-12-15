@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8" />
+    <title>Scamino Casino – Transaction Service</title>
+    <style>
+        body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; max-width: 760px; margin: 40px auto; padding: 0 16px; }
+        .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+        .topbar h1 { margin: 0; font-size: 26px; }
+        .nav { display: flex; flex-wrap: wrap; gap: 8px; }
+        .nav a { text-decoration: none; padding: 8px 14px; border-radius: 8px; background: #1e293b; color: #cbd5e1; border: 1px solid #334155; font-size: 13px; font-weight: 600; }
+        .nav a:hover { border-color: #64748b; color: #fff; }
+        .nav a.active { background: #22c55e; color: #052e16; border-color: #22c55e; }
+        .card { background: #1e293b; border-radius: 12px; padding: 20px; margin-bottom: 16px; border: 1px solid #334155; }
+        .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        input, button { padding: 10px 14px; border-radius: 8px; border: 1px solid #334155; font-size: 14px; }
+        input { background: #0f172a; color: #fff; width: 140px; }
+        button { background: #22c55e; color: #052e16; font-weight: 700; cursor: pointer; border: none; }
+        button.secondary { background: #334155; color: #f8fafc; }
+        .balance-box { display: none; margin-top: 16px; padding: 18px; border-radius: 10px; background: #0f172a; border-left: 4px solid #22c55e; }
+        .balance-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; }
+        .balance-amount { font-size: 32px; font-weight: 800; color: #4ade80; margin: 4px 0; }
+        .balance-meta { font-size: 13px; color: #cbd5e1; }
+        .error-box { display: none; margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: #450a0a; color: #fecaca; border: 1px solid #991b1b; }
+        table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 14px; }
+        th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #334155; }
+        th { color: #94a3b8; font-weight: 600; }
+        .badge { padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+        .BET { background: #451a03; color: #fdba74; }
+        .WIN { background: #052e16; color: #86efac; }
+        .DEPOSIT { background: #172554; color: #93c5fd; }
+    </style>
+</head>
+<body>
+<div class="topbar">
+    <h1>Transaction Service (:8082)</h1>
+    <nav class="nav" aria-label="Tjänster">
+        <a href="http://localhost:8081/">Users (:8081)</a>
+        <a href="http://localhost:8082/" class="active">Transactions (:8082)</a>
+        <a href="http://localhost:8083/">Games (:8083)</a>
+    </nav>
+</div>
+
+<div class="card">
+    <h2>Plånbok &amp; Saldo</h2>
+    <div class="row">
+        <input id="userId" type="number" placeholder="User ID" value="1" onchange="onUserIdChange()" />
+        <input id="balance" type="number" placeholder="Startsaldo" value="1000" />
+        <button onclick="createWallet()">Skapa plånbok</button>
+        <button class="secondary" onclick="getWallet()">Hämta saldo</button>
+    </div>
+
+    <div id="balanceBox" class="balance-box">
+        <div class="balance-label">Aktuellt saldo</div>
+        <div id="balanceAmount" class="balance-amount">0,00 SEK</div>
+        <div id="balanceMeta" class="balance-meta"></div>
+    </div>
+
+    <div id="errorBox" class="error-box"></div>
+</div>
+
+<div class="card">
+    <div class="row" style="justify-content: space-between;">
+        <h2 style="margin: 0;">Transaktionshistorik</h2>
+        <button class="secondary" onclick="getTransactions()">Uppdatera lista</button>
+    </div>
+    <div id="txContainer" style="margin-top: 10px; color: #94a3b8;">Klicka på "Uppdatera lista" för att visa transaktioner.</div>
+</div>
+
+<script>
+    const USER_API = "http://localhost:8081/api/users";
+    const balanceBox = document.getElementById("balanceBox");
+    const balanceAmount = document.getElementById("balanceAmount");
+    const balanceMeta = document.getElementById("balanceMeta");
+    const errorBox = document.getElementById("errorBox");
+    let userMap = new Map();
+
+    function getPlayerName(userId) {
+        const name = userMap.get(Number(userId));
+        return name ? name : `User ${userId}`;
+    }
+
+    async function loadUsers() {
+        try {
+            const res = await fetch(USER_API);
+            if (!res.ok) return;
+            const users = await res.json();
+            if (Array.isArray(users)) {
+                userMap = new Map(
+                    users
+                        .filter(u => u && u.id != null && (u.username || u.name))
+                        .map(u => [Number(u.id), u.username || u.name])
+                );
+            }
+        } catch (_) {}
+    }
+
+    async function onUserIdChange() {
+        await loadUsers();
+        await getWallet();
+    }
+
+    function formatMoney(amount, currency = "SEK") {
+        return new Intl.NumberFormat("sv-SE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount) + " " + currency;
+    }
+
+    function showWallet(wallet) {
+        errorBox.style.display = "none";
+        balanceBox.style.display = "block";
+        balanceAmount.textContent = formatMoney(wallet.balance, wallet.currency || "SEK");
+        const created = wallet.createdAt ? new Date(wallet.createdAt).toLocaleString("sv-SE") : "-";
+        balanceMeta.textContent = `Spelare: ${getPlayerName(wallet.userId)} • Plånbok #${wallet.id} • Skapad: ${created}`;
+    }
+
+    function showError(msg) {
+        balanceBox.style.display = "none";
+        errorBox.style.display = "block";
+        errorBox.textContent = msg;
+    }
+
+    async function handleWalletResponse(res) {
+        const text = await res.text();
+        if (!res.ok) {
+            try {
+                const err = JSON.parse(text);
+                showError(err.message || err.error || text);
+            } catch {
+                showError(text || `Fel (${res.status})`);
+            }
+            return;
+        }
+        showWallet(JSON.parse(text));
+    }
+
+    async function createWallet() {
+        await loadUsers();
+        const userId = Number(document.getElementById("userId").value);
+        const initialBalance = Number(document.getElementById("balance").value);
+        const res = await fetch("/api/wallets", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ userId, initialBalance })
+        });
+        await handleWalletResponse(res);
+    }
+
+    async function getWallet() {
+        await loadUsers();
+        const userId = Number(document.getElementById("userId").value);
+        const res = await fetch(`/api/wallets/user/${userId}`);
+        await handleWalletResponse(res);
+    }
+
+    async function getTransactions() {
+        const container = document.getElementById("txContainer");
+        const res = await fetch("/api/transactions");
+        if (!res.ok) {
+            container.textContent = "Kunde inte hämta transaktioner.";
+            return;
+        }
+        const list = await res.json();
+        if (!list.length) {
+            container.textContent = "Inga transaktioner ännu.";
+            return;
+        }
+        container.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Typ</th>
+              <th>Belopp</th>
+              <th>Beskrivning</th>
+              <th>Tid</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.slice().reverse().map(tx => `
+              <tr>
+                <td>#${tx.id}</td>
+                <td><span class="badge ${tx.type}">${tx.type}</span></td>
+                <td>${formatMoney(tx.amount)}</td>
+                <td>${tx.description || "-"}</td>
+                <td>${tx.createdAt ? new Date(tx.createdAt).toLocaleTimeString("sv-SE") : "-"}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    (async function init() {
+        await loadUsers();
+        await getWallet();
+    })();
+</script>
+</body>
+</html>

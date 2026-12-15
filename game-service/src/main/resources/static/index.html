@@ -1,87 +1,256 @@
 <!DOCTYPE html>
 <html lang="sv">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>ScaminoCasino – Game Lobby</title>
     <style>
         body {
             font-family: system-ui, -apple-system, sans-serif;
-            background: #0f172a;
+            background: #0b1120;
             color: #f8fafc;
-            max-width: 800px;
-            margin: 40px auto;
-            padding: 0 20px;
+            max-width: 820px;
+            margin: 36px auto;
+            padding: 0 16px;
         }
-        h1 { color: #38bdf8; }
-        .card {
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .nav a {
+            text-decoration: none;
+            padding: 8px 14px;
+            border-radius: 8px;
             background: #1e293b;
+            color: #cbd5e1;
             border: 1px solid #334155;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .nav a:hover {
+            border-color: #64748b;
+            color: #fff;
+        }
+        .nav a.active {
+            background: #22c55e;
+            color: #052e16;
+            border-color: #22c55e;
+        }
+        .balance-pill {
+            background: #111827;
+            border: 1px solid #16a34a;
+            color: #4ade80;
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .balance-pill:hover {
+            background: #052e16;
+        }
+        .balance-pill.muted-balance {
+            border-color: #334155;
+            color: #94a3b8;
+        }
+        h1 {
+            margin: 0 0 20px;
+            font-size: 32px;
+            color: #f8fafc;
+        }
+        .card {
+            background: #111827;
+            border: 1px solid #1f2937;
             border-radius: 12px;
             padding: 20px;
             margin-bottom: 20px;
         }
-        input, select, button {
-            padding: 10px 14px;
-            border-radius: 8px;
-            border: 1px solid #475569;
-            font-size: 1rem;
-            margin-right: 8px;
-            margin-top: 8px;
+        .card h2 {
+            margin: 0 0 14px;
+            font-size: 20px;
         }
-        input, select {
-            background: #0f172a;
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        label {
+            font-size: 14px;
+            color: #cbd5e1;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        select, input {
+            background: #0b1120;
             color: #f8fafc;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 9px 12px;
+            font-size: 14px;
+        }
+        input[type="number"] {
+            width: 90px;
         }
         button {
             background: #22c55e;
             color: #052e16;
-            font-weight: bold;
-            border: none;
+            border: 0;
+            border-radius: 8px;
+            padding: 9px 16px;
+            font-size: 14px;
+            font-weight: 700;
             cursor: pointer;
         }
-        button:hover { background: #16a34a; }
-        .result {
-            margin-top: 15px;
-            padding: 12px;
-            border-radius: 8px;
-            font-weight: bold;
+        button.secondary {
+            background: #1e293b;
+            color: #f8fafc;
+            border: 1px solid #334155;
         }
-        .won { background: #14532d; color: #86efac; }
-        .lost { background: #7f1d1d; color: #fca5a5; }
+        .stage {
+            margin-top: 16px;
+            padding: 16px;
+            border-radius: 10px;
+            background: #182235;
+            border: 1px solid #26344d;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .coin {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #fde68a, #eab308 70%, #b45309);
+            color: #1e293b;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            flex-shrink: 0;
+            border: 3px solid #fef08a;
+            box-shadow: 0 6px 18px rgba(234, 179, 8, 0.25);
+        }
+        .coin.spin {
+            animation: coinFlip 0.75s ease-in-out;
+        }
+        @keyframes coinFlip {
+            0% { transform: rotateY(0deg) scale(1); }
+            50% { transform: rotateY(540deg) scale(1.1); }
+            100% { transform: rotateY(1080deg) scale(1); }
+        }
+        .stage-text {
+            font-size: 15px;
+            font-weight: 600;
+            color: #e2e8f0;
+        }
+        .stage.win {
+            background: #052e16;
+            border-color: #16a34a;
+            color: #86efac;
+        }
+        .stage.loss {
+            background: #1e293b;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+        .stage.err {
+            background: #450a0a;
+            border-color: #dc2626;
+            color: #fecaca;
+        }
+        .list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        .muted {
+            color: #94a3b8;
+            font-size: 13px;
+            margin: 0 0 12px;
+        }
         table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 12px;
+            font-size: 14px;
         }
         th, td {
             text-align: left;
-            padding: 10px;
-            border-bottom: 1px solid #334155;
+            padding: 10px 8px;
+            border-bottom: 1px solid #1f2937;
         }
+        th {
+            color: #94a3b8;
+            font-weight: 600;
+        }
+        .won { color: #4ade80; font-weight: 700; }
+        .lost { color: #f87171; font-weight: 700; }
     </style>
 </head>
 <body>
-<h1>ScaminoCasino – Spelrum</h1>
+<div class="topbar">
+    <nav class="nav" aria-label="Tjänster">
+        <a href="http://localhost:8081/">Users (:8081)</a>
+        <a href="http://localhost:8082/">Transactions (:8082)</a>
+        <a href="http://localhost:8083/" class="active">Games (:8083)</a>
+    </nav>
 
-<div class="card">
-    <h2>Spela en runda</h2>
-    <label>Spel:
-        <select id="gameSelect"></select>
-    </label>
-    <label>User ID:
-        <input type="number" id="userId" value="1" min="1" style="width: 70px;">
-    </label>
-    <label>Insats:
-        <input type="number" id="betAmount" value="50" min="1" style="width: 100px;">
-    </label>
-    <button onclick="playRound()">Spela!</button>
-
-    <div id="resultBox"></div>
+    <div id="balancePill" class="balance-pill muted-balance" title="Klicka för att uppdatera saldo" onclick="loadBalance()">
+        User 1 • Saldo: -
+    </div>
 </div>
 
-<div class="card">
-    <h2>Senaste spelomgångar</h2>
+<h1>ScaminoCasino – Även du kan bli miljonär</h1>
+
+<section class="card">
+    <h2>Spela en runda</h2>
+    <div class="controls">
+        <label>
+            Spel:
+            <select id="gameSelect">
+                <option value="1">COIN_FLIP (2x)</option>
+                <option value="2">DICE_ROLL</option>
+            </select>
+        </label>
+        <label>
+            User ID:
+            <input id="userId" type="number" min="1" value="1" onchange="onUserChange()" />
+        </label>
+        <label>
+            Insats:
+            <input id="betAmount" type="number" min="1" step="1" value="50" />
+        </label>
+        <button id="playBtn" onclick="playRound()">Spela!</button>
+    </div>
+
+    <div id="stage" class="stage">
+        <div id="coin" class="coin">SCAMINO</div>
+        <div id="stageText" class="stage-text">Välj spel, User ID och insats och klicka på Spela!</div>
+    </div>
+</section>
+
+<section class="card">
+    <div class="list-header">
+        <h2 id="sessionsTitle" style="margin: 0;">Senaste spelomgångar (5 senaste)</h2>
+        <button class="secondary" onclick="toggleShowAll()">Visa alla</button>
+    </div>
+    <p id="sessionsCount" class="muted">Laddar spelomgångar...</p>
+
     <table>
         <thead>
         <tr>
@@ -95,62 +264,187 @@
         </thead>
         <tbody id="sessionsBody"></tbody>
     </table>
-</div>
+</section>
 
 <script>
-    async function loadData() {
-        const res = await fetch('/api/games');
-        const games = await res.json();
+    const USER_API = "http://localhost:8081/api/users";
+    const WALLET_API = "http://localhost:8082/api/wallets/user";
 
-        const select = document.getElementById('gameSelect');
-        select.innerHTML = games.map(g =>
-            `<option value="${g.id}">${g.name} (${g.payoutMultiplier}x)</option>`
-        ).join('');
+    let showAll = false;
+    let userMap = new Map();
 
-        const tbody = document.getElementById('sessionsBody');
-        const allSessions = games.flatMap(g => g.sessions).sort((a, b) => b.id - a.id);
+    function setStage(stateClass, coinLabel, text, spin = false) {
+        const stage = document.getElementById("stage");
+        const coin = document.getElementById("coin");
+        const stageText = document.getElementById("stageText");
 
-        tbody.innerHTML = allSessions.map(s => `
-                <tr>
-                    <td>#${s.id}</td>
-                    <td>${s.gameName}</td>
-                    <td>User ${s.userId}</td>
-                    <td>${s.betAmount} kr</td>
-                    <td>${s.status === 'WON' ? 'VINST' : 'FÖRLUST'}</td>
-                    <td>${s.payoutAmount} kr</td>
-                </tr>
-            `).join('');
+        stage.className = "stage" + (stateClass ? " " + stateClass : "");
+        coin.textContent = coinLabel;
+        stageText.textContent = text;
+
+        coin.classList.remove("spin");
+        if (spin) {
+            void coin.offsetWidth;
+            coin.classList.add("spin");
+        }
+    }
+
+    function formatKr(amount) {
+        const num = Number(amount ?? 0);
+        const formatted = Number.isInteger(num)
+            ? String(num)
+            : num.toLocaleString("sv-SE", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        return `${formatted} kr`;
+    }
+
+    function getPlayerLabel(userId) {
+        const name = userMap.get(Number(userId));
+        return name ? name : `User ${userId}`;
+    }
+
+    async function loadUsers() {
+        try {
+            const res = await fetch(USER_API);
+            if (!res.ok) return;
+            const users = await res.json();
+            if (Array.isArray(users)) {
+                userMap = new Map(
+                    users
+                        .filter(u => u && u.id != null && (u.username || u.name))
+                        .map(u => [Number(u.id), u.username || u.name])
+                );
+            }
+        } catch (_) {}
+    }
+
+    async function loadBalance() {
+        const pill = document.getElementById("balancePill");
+        const userId = Number(document.getElementById("userId").value) || 1;
+        const playerName = getPlayerLabel(userId);
+
+        try {
+            const res = await fetch(`${WALLET_API}/${userId}`);
+            if (!res.ok) {
+                pill.textContent = `${playerName} • Saldo: -`;
+                pill.classList.add("muted-balance");
+                return;
+            }
+            const wallet = await res.json();
+            pill.textContent = `${playerName} • ${formatKr(wallet.balance)}`;
+            pill.classList.remove("muted-balance");
+        } catch (_) {
+            pill.textContent = `${playerName} • Saldo: -`;
+            pill.classList.add("muted-balance");
+        }
+    }
+
+    async function onUserChange() {
+        await loadUsers();
+        await loadBalance();
+        await loadSessions();
+    }
+
+    async function loadGames() {
+        try {
+            const res = await fetch("/api/games");
+            if (!res.ok) return;
+            const games = await res.json();
+            if (Array.isArray(games) && games.length > 0) {
+                const select = document.getElementById("gameSelect");
+                select.innerHTML = games.map(g => {
+                    const mult = g.payoutMultiplier ? ` (${g.payoutMultiplier}x)` : "";
+                    return `<option value="${g.id}">${g.name}${mult}</option>`;
+                }).join("");
+            }
+        } catch (_) {}
+    }
+
+    async function loadSessions() {
+        const body = document.getElementById("sessionsBody");
+        const countEl = document.getElementById("sessionsCount");
+        const titleEl = document.getElementById("sessionsTitle");
+
+        try {
+            const res = await fetch("/api/sessions");
+            if (!res.ok) throw new Error("Kunde inte hämta spelomgångar");
+            const sessions = await res.json();
+            const sorted = [...sessions].sort((a, b) => (b.id ?? 0) - (a.id ?? 0));
+            const visible = showAll ? sorted : sorted.slice(0, 5);
+
+            titleEl.textContent = showAll
+                ? `Alla spelomgångar (${sorted.length})`
+                : `Senaste spelomgångar (${Math.min(5, sorted.length)} senaste)`;
+            countEl.textContent = `Visar ${visible.length} av ${sorted.length} spelomgångar.`;
+
+            body.innerHTML = visible.map(s => {
+                const isWin = String(s.status).toUpperCase() === "WON";
+                const gameName = s.gameName || (s.game && s.game.name) || `Spel #${s.gameId ?? ""}`;
+                return `
+            <tr>
+              <td>#${s.id}</td>
+              <td>${gameName}</td>
+              <td>${getPlayerLabel(s.userId)}</td>
+              <td>${Number(s.betAmount ?? 0)} kr</td>
+              <td class="${isWin ? "won" : "lost"}">${isWin ? "VINST" : "FÖRLUST"}</td>
+              <td>${Number(s.payoutAmount ?? 0)} kr</td>
+            </tr>
+          `;
+            }).join("");
+        } catch (err) {
+            countEl.textContent = err.message;
+        }
+    }
+
+    function toggleShowAll() {
+        showAll = !showAll;
+        document.querySelector(".list-header button").textContent = showAll ? "Visa 5 senaste" : "Visa alla";
+        loadSessions();
     }
 
     async function playRound() {
-        const gameId = Number(document.getElementById('gameSelect').value);
-        const userId = Number(document.getElementById('userId').value);
-        const betAmount = Number(document.getElementById('betAmount').value);
+        const gameId = Number(document.getElementById("gameSelect").value);
+        const userId = Number(document.getElementById("userId").value);
+        const betAmount = Number(document.getElementById("betAmount").value);
+        const btn = document.getElementById("playBtn");
 
-        const res = await fetch('/api/sessions/play', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userId, gameId, betAmount })
-        });
+        btn.disabled = true;
+        setStage("", "SCAMINO", "Snurrar...", true);
 
-        const box = document.getElementById('resultBox');
-        if (!res.ok) {
-            const err = await res.json();
-            box.innerHTML = `<div class="result lost">Fel: ${err.message || 'Kunde inte spela'}</div>`;
-            return;
+        try {
+            const res = await fetch("/api/sessions/play", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ gameId, userId, betAmount })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                setStage("err", "SCAMINO", "Fel: " + (data.message || data.error || `HTTP ${res.status}`), false);
+                return;
+            }
+
+            const isWin = String(data.status).toUpperCase() === "WON";
+            const coinLabel = isWin ? "WIN" : "LOSS";
+            const msg = data.resultDetails
+                ? `${data.resultDetails} (Vinst: ${Number(data.payoutAmount ?? 0)} kr)`
+                : (isWin ? `VINST! Du vann ${Number(data.payoutAmount ?? 0)} kr` : "FÖRLUST – bättre lycka nästa runda!");
+            setStage(isWin ? "win" : "loss", coinLabel, msg, true);
+
+            await loadUsers();
+            await loadBalance();
+            await loadSessions();
+        } catch (err) {
+            setStage("err", "SCAMINO", "Fel: " + err.message, false);
+        } finally {
+            btn.disabled = false;
         }
-
-        const session = await res.json();
-        const isWin = session.status === 'WON';
-        box.innerHTML = `
-                <div class="result ${isWin ? 'won' : 'lost'}">
-                    ${isWin ? `DU VANN ${session.payoutAmount} kr!` : 'Tyvärr, förlust denna gång.'}
-                </div>
-            `;
-        loadData();
     }
 
-    loadData();
+    (async function init() {
+        await loadGames();
+        await loadUsers();
+        await loadBalance();
+        await loadSessions();
+    })();
 </script>
 </body>
 </html>
