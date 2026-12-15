@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScaminoCasino – Game Lobby</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        h1 { color: #38bdf8; }
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        input, select, button {
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            font-size: 1rem;
+            margin-right: 8px;
+            margin-top: 8px;
+        }
+        input, select {
+            background: #0f172a;
+            color: #f8fafc;
+        }
+        button {
+            background: #22c55e;
+            color: #052e16;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+        }
+        button:hover { background: #16a34a; }
+        .result {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+        .won { background: #14532d; color: #86efac; }
+        .lost { background: #7f1d1d; color: #fca5a5; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+        th, td {
+            text-align: left;
+            padding: 10px;
+            border-bottom: 1px solid #334155;
+        }
+    </style>
+</head>
+<body>
+<h1>ScaminoCasino – Spelrum</h1>
+
+<div class="card">
+    <h2>Spela en runda</h2>
+    <label>Spel:
+        <select id="gameSelect"></select>
+    </label>
+    <label>User ID:
+        <input type="number" id="userId" value="1" min="1" style="width: 70px;">
+    </label>
+    <label>Insats:
+        <input type="number" id="betAmount" value="50" min="1" style="width: 100px;">
+    </label>
+    <button onclick="playRound()">Spela!</button>
+
+    <div id="resultBox"></div>
+</div>
+
+<div class="card">
+    <h2>Senaste spelomgångar</h2>
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Spel</th>
+            <th>Spelare</th>
+            <th>Insats</th>
+            <th>Resultat</th>
+            <th>Vinst</th>
+        </tr>
+        </thead>
+        <tbody id="sessionsBody"></tbody>
+    </table>
+</div>
+
+<script>
+    async function loadData() {
+        const res = await fetch('/api/games');
+        const games = await res.json();
+
+        const select = document.getElementById('gameSelect');
+        select.innerHTML = games.map(g =>
+            `<option value="${g.id}">${g.name} (${g.payoutMultiplier}x)</option>`
+        ).join('');
+
+        const tbody = document.getElementById('sessionsBody');
+        const allSessions = games.flatMap(g => g.sessions).sort((a, b) => b.id - a.id);
+
+        tbody.innerHTML = allSessions.map(s => `
+                <tr>
+                    <td>#${s.id}</td>
+                    <td>${s.gameName}</td>
+                    <td>User ${s.userId}</td>
+                    <td>${s.betAmount} kr</td>
+                    <td>${s.status === 'WON' ? 'VINST' : 'FÖRLUST'}</td>
+                    <td>${s.payoutAmount} kr</td>
+                </tr>
+            `).join('');
+    }
+
+    async function playRound() {
+        const gameId = Number(document.getElementById('gameSelect').value);
+        const userId = Number(document.getElementById('userId').value);
+        const betAmount = Number(document.getElementById('betAmount').value);
+
+        const res = await fetch('/api/sessions/play', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId, gameId, betAmount })
+        });
+
+        const box = document.getElementById('resultBox');
+        if (!res.ok) {
+            const err = await res.json();
+            box.innerHTML = `<div class="result lost">Fel: ${err.message || 'Kunde inte spela'}</div>`;
+            return;
+        }
+
+        const session = await res.json();
+        const isWin = session.status === 'WON';
+        box.innerHTML = `
+                <div class="result ${isWin ? 'won' : 'lost'}">
+                    ${isWin ? `DU VANN ${session.payoutAmount} kr!` : 'Tyvärr, förlust denna gång.'}
+                </div>
+            `;
+        loadData();
+    }
+
+    loadData();
+</script>
+</body>
+</html>

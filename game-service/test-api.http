@@ -1,0 +1,10 @@
+POST http://localhost:8082/api/games
+Content-Type: application/json
+
+{
+  "name": "COIN_FLIP",
+  "description": "Singla slant med dubbel utdelning",
+  "minBet": 10.0,
+  "maxBet": 500.0,
+  "payoutMultiplier": 2.0
+}
