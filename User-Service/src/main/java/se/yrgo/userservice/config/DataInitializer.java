@@ -13,7 +13,7 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        for (String name : List.of("ROLE_USER", "ROLE_ADMIN"))
+        for (String name : List.of("USER", "ADMIN"))
             if (roles.findByName(name).isEmpty()) roles.save(new Role(name));
     }
 }

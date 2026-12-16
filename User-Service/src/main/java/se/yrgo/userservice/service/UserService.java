@@ -31,7 +31,7 @@ public class UserService {
 
         User user = new User(req.username(), req.email(),
                 passwordEncoder.encode(req.password()));
-        roleRepository.findByName("ROLE_USER").ifPresent(r -> user.getRoles().add(r));
+        roleRepository.findByName("USER").ifPresent(r -> user.getRoles().add(r));
         return toResponse(userRepository.save(user));
     }
 

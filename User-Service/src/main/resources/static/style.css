@@ -1,24 +1,171 @@
-body { font-family: system-ui, sans-serif; background: #14101f; color: #eee; margin: 0; }
-main { max-width: 760px; margin: 0 auto; padding: 24px; }
-h1 { color: #f5c542; }
-section { background: #211a35; border-radius: 10px; padding: 16px; margin-bottom: 20px; }
-input { padding: 8px; margin: 4px 4px 4px 0; border-radius: 6px; border: 1px solid #555;
-    background: #2d2447; color: #eee; }
-button, .btn { padding: 8px 14px; border: 0; border-radius: 6px; cursor: pointer;
-    background: #f5c542; color: #222; font-weight: 600;
-    text-decoration: none; display: inline-block; }
-button.danger { background: #e5484d; color: #fff; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 8px; border-bottom: 1px solid #3a2f5a; }
-#msg { min-height: 1.4em; font-weight: 600; }
-.ok { color: #46d37a; } .err { color: #ff6b6b; }
+* {
+    box-sizing: border-box;
+}
 
-/* startsidan */
-.hero { text-align: center; padding-top: 60px; }
-.hero h1 { font-size: 3rem; margin-bottom: 8px; }
-.hero p { color: #b9aedb; margin-bottom: 36px; }
-.menu { display: flex; flex-direction: column; gap: 16px; max-width: 320px; margin: 0 auto; }
-.menu .btn { font-size: 1.2rem; padding: 16px; }
-.menu .play { background: #46d37a; font-size: 1.6rem; padding: 22px; }
-.menu .secondary { background: #3a2f5a; color: #eee; }
-.back { display: inline-block; margin-bottom: 12px; color: #f5c542; text-decoration: none; }
+body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #0b1120;
+    color: #f8fafc;
+    margin: 0;
+}
+
+main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 32px 16px 48px;
+}
+
+.topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.topbar h1 {
+    margin: 0;
+    font-size: 26px;
+    color: #f8fafc;
+}
+
+.service-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.service-nav a {
+    text-decoration: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: #1e293b;
+    color: #cbd5e1;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid #334155;
+}
+
+.service-nav a:hover {
+    border-color: #64748b;
+    color: #fff;
+}
+
+.service-nav a.active {
+    background: #22c55e;
+    color: #052e16;
+    border-color: #22c55e;
+}
+
+.card {
+    background: #111827;
+    border: 1px solid #1f2937;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.card h2 {
+    margin: 0 0 14px;
+    font-size: 20px;
+    color: #f8fafc;
+}
+
+.form-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+input {
+    background: #0b1120;
+    color: #f8fafc;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 14px;
+    min-width: 170px;
+}
+
+input:focus {
+    outline: none;
+    border-color: #22c55e;
+}
+
+.btn {
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    background: #22c55e;
+    color: #052e16;
+    font-weight: 700;
+    font-size: 14px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.btn:hover {
+    filter: brightness(1.05);
+}
+
+.btn.secondary {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #334155;
+}
+
+.btn.danger {
+    background: #dc2626;
+    color: #fff;
+}
+
+#msg {
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+#msg:empty {
+    display: none;
+}
+
+#msg.ok {
+    background: #052e16;
+    color: #86efac;
+    border: 1px solid #16a34a;
+}
+
+#msg.err {
+    background: #450a0a;
+    color: #fecaca;
+    border: 1px solid #dc2626;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 14px;
+}
+
+th, td {
+    text-align: left;
+    padding: 10px 8px;
+    border-bottom: 1px solid #1f2937;
+}
+
+th {
+    color: #94a3b8;
+    font-weight: 600;
+}
+
+tbody tr:hover {
+    background: rgba(255, 255, 255, 0.02);
+}
