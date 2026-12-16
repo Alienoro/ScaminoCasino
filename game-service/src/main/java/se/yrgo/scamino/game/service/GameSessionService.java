@@ -67,9 +67,6 @@ public class GameSessionService {
         Game game = gameRepository.findById(request.gameId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Spelet hittades inte"));
 
-        if (game.getMaxBet() != null && request.betAmount().compareTo(game.getMaxBet()) > 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Insatsen överstiger högsta tillåtna insats");
-        }
 
         // 1. Verifiera användaren mot user-service
         boolean userExists;

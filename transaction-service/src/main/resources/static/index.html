@@ -13,7 +13,7 @@
         <nav class="service-nav" aria-label="Tjänster">
             <a href="http://localhost:8081/">Users (:8081)</a>
             <a href="http://localhost:8082/" class="active">Transactions (:8082)</a>
-            <a href="http://localhost:8083/">Games (:8083)</a>
+            <a href="http://localhost:8083/play.html">Games (:8083)</a>
         </nav>
     </div>
 
@@ -22,8 +22,7 @@
         <div class="row">
             <input id="userId" type="number" placeholder="User ID" value="1" onchange="onUserIdChange()" />
             <input id="balance" type="number" placeholder="Startsaldo" value="1000" />
-            <button onclick="createWallet()">Skapa plånbok</button>
-            <button class="secondary" onclick="getWallet()">Hämta saldo</button>
+            <button onclick="createWallet()">Sätt in Pengar</button>
         </div>
 
         <div id="balanceBox" class="balance-box">
@@ -35,13 +34,7 @@
         <div id="errorBox" class="error-box"></div>
     </section>
 
-    <section class="card">
-        <div class="card-header">
-            <h2>Transaktionshistorik</h2>
-            <button class="secondary" onclick="getTransactions()">Uppdatera lista</button>
-        </div>
-        <div id="txContainer" class="tx-empty">Klicka på "Uppdatera lista" för att visa transaktioner.</div>
-    </section>
+
 </main>
 
 <script>

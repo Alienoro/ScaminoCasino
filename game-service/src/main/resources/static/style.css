@@ -9,7 +9,8 @@ body {
     margin: 0;
 }
 
-main {
+.page-shell {
+    position: relative;
     max-width: 920px;
     margin: 0 auto;
     padding: 24px 16px 56px;
@@ -79,6 +80,55 @@ main {
     font-size: 12px;
     color: #cbd5e1;
     margin-top: 2px;
+}
+
+.loan-side {
+    position: absolute;
+    top: 24px;
+    left: calc(100% + 16px);
+    width: 270px;
+    background: #111827;
+    border: 1px solid #3f1d2e;
+    border-left: 4px solid #f43f5e;
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.loan-controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.loan-controls select {
+    padding: 6px 9px;
+    font-size: 13px;
+}
+
+.btn.loan-btn {
+    padding: 7px 12px;
+    font-size: 13px;
+    background: #e11d48;
+    color: #fff;
+}
+
+.loan-terms {
+    font-size: 11px;
+    line-height: 1.35;
+    color: #fda4af;
+}
+
+.loan-status {
+    font-size: 11px;
+    line-height: 1.35;
+    color: #cbd5e1;
+}
+
+.loan-status:empty {
+    display: none;
 }
 
 .hero-title {
@@ -307,8 +357,92 @@ tbody tr:hover {
     font-weight: 700;
 }
 
+/* Startsida (index.html) & reklamfilm */
+main.landing-main {
+    width: 92%;
+    max-width: 780px;
+}
+
+.landing-hero {
+    padding: 24px 24px;
+}
+
+.landing-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #4ade80;
+    background: rgba(34, 197, 94, 0.12);
+    border: 1px solid rgba(34, 197, 94, 0.35);
+    border-radius: 999px;
+    padding: 4px 10px;
+    margin-bottom: 12px;
+}
+
+.landing-lead {
+    margin: 0 0 20px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: #cbd5e1;
+    max-width: 65ch;
+}
+
+.landing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.landing-video-card {
+    padding: 22px;
+}
+
+.video-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.landing-main .video-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    height: 360px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #1f2937;
+    background: #0b1120;
+}
+
+.landing-main .video-wrapper iframe {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    border: 0;
+    display: block;
+}
+
+@media (max-width: 1500px) {
+    .loan-side {
+        position: static;
+        width: 100%;
+        margin-bottom: 16px;
+    }
+}
+
 @media (max-width: 720px) {
     .play-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .landing-main .video-wrapper {
+        height: 220px;
     }
 }

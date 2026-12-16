@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scamino Casino – Game Service</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="page-shell">
+    <aside class="loan-side" aria-label="SMS-lån">
+        <div class="loan-controls">
+            <select id="smsLoanAmount" aria-label="Välj SMS-lånebelopp">
+                <option value="10000">10 000 kr</option>
+                <option value="25000">25 000 kr</option>
+                <option value="50000">50 000 kr</option>
+                <option value="100000">100 000 kr</option>
+            </select>
+            <button id="smsLoanBtn" class="btn loan-btn" type="button" onclick="takeSmsLoan()">
+                Ta SMS-lån
+            </button>
+        </div>
+        <div class="loan-terms">
+            <strong>6 666 % ränta</strong> • Skuggfogden vid missad betalning
+        </div>
+        <div id="loanTotals" class="loan-terms" aria-live="polite">
+            Totalt lån: 0,00 SEK • Att betala tillbaka: 0,00 SEK
+        </div>
+        <div id="loanStatus" class="loan-status" aria-live="polite"></div>
+    </aside>
+
+    <div class="topbar">
+        <nav class="service-nav" aria-label="Tjänster">
+            <a href="http://localhost:8081/">Users (:8081)</a>
+            <a href="http://localhost:8082/">Transactions (:8082)</a>
+            <a href="http://localhost:8083/play.html" class="active">Games (:8083)</a>
+        </nav>
+
+        <div class="wallet-pill">
+            <div class="wallet-label">Spelare &amp; Saldo</div>
+            <div id="walletBalance" class="wallet-amount">–</div>
+            <div id="walletPlayer" class="wallet-sub">Välj spelare för att ladda saldo</div>
+        </div>
+    </div>
+
+    <h1 class="hero-title">ScaminoCasino – Även du kan bli miljonär</h1>
+
+    <section class="card">
+        <h2>Spela en runda</h2>
+
+        <div class="play-grid">
+            <div class="play-left">
+                <div class="controls-row">
+                    <div class="field-group">
+                        <label for="gameSelect">Spel:</label>
+                        <select id="gameSelect">
+                            <option value="1" data-code="COIN_FLIP">COIN_FLIP (2x)</option>
+                        </select>
+                    </div>
+
+                    <div class="field-group">
+                        <label for="userId">User ID:</label>
+                        <input id="userId" type="number" min="1" value="1" style="width: 72px;" onchange="onPlayerChange()" />
+                    </div>
+
+                    <div class="field-group">
+                        <label for="betAmount">Insats:</label>
+                        <input id="betAmount" type="number" min="1" step="any" value="100" style="width: 90px;" />
+                    </div>
+
+                    <button id="allInBtn" class="btn secondary" type="button" onclick="setAllIn()">All-in</button>
+                    <button id="playBtn" class="btn" type="button" onclick="playRound()">Spela!</button>
+                </div>
+
+                <div id="resultBox" class="result-box">Välj spel och insats och tryck på Spela!</div>
+                <div id="errorBox" class="error-box"></div>
+            </div>
+
+            <div class="stage">
+                <div id="coin" class="coin">SCAMINO</div>
+                <div id="outcomeBanner" class="outcome-banner">Redo att snurra</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2 id="historyHeading">Senaste spelomgångar (5 senaste)</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Spel</th>
+                <th>Spelare</th>
+                <th>Insats</th>
+                <th>Resultat</th>
+                <th>Vinst</th>
+            </tr>
+            </thead>
+            <tbody id="historyBody">
+            <tr><td colspan="6" style="color: #94a3b8;">Inga spelomgångar spelade ännu.</td></tr>
+            </tbody>
+        </table>
+
+        <div id="historyFooter" class="history-footer" style="display: none;">
+            <div id="historyMeta" class="history-meta"></div>
+            <button id="toggleHistoryBtn" class="btn secondary" type="button" onclick="toggleShowAll()">Visa mer</button>
+        </div>
+    </section>
+</div>
+
+<script>
+    const USER_API = "http://localhost:8081/api/users";
+    const WALLET_API = "http://localhost:8082/api/wallets";
+    const TRANSACTION_API = "http://localhost:8082/api/transactions";
+    const GAMES_API = "/api/games";
+    const PLAY_API = "/api/sessions/play";
+    const LOAN_STORAGE_KEY = "scamino_loans_v1";
+    const HISTORY_STORAGE_KEY = "scamino_history_v1";
+    const MAX_STORED_HISTORY = 25;
+    const LOAN_INTEREST_RATE = 66.66; // 6 666 % ränta -> totalt 1 + 66.66 = 67.66x
+    const SPIN_DURATION_MS = 1150;
+
+    let userMap = new Map();
+    let currentBalance = null;
+    let currentCurrency = "SEK";
+    let showAllHistory = false;
+    const historyRows = [];
+
+    function sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function formatMoney(amount, currency = currentCurrency) {
+        if (amount == null || Number.isNaN(Number(amount))) return "–";
+        return new Intl.NumberFormat("sv-SE", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(Number(amount)) + " " + currency;
+    }
+
+    function loadSavedHistory() {
+        try {
+            const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            if (Array.isArray(parsed)) {
+                historyRows.splice(0, historyRows.length, ...parsed.slice(0, MAX_STORED_HISTORY));
+            }
+        } catch (_) {}
+    }
+
+    function saveHistory() {
+        try {
+            localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(historyRows.slice(0, MAX_STORED_HISTORY)));
+        } catch (_) {}
+    }
+
+    function readLoanStore() {
+        try {
+            const raw = localStorage.getItem(LOAN_STORAGE_KEY);
+            return raw ? JSON.parse(raw) : {};
+        } catch (_) {
+            return {};
+        }
+    }
+
+    function writeLoanStore(store) {
+        try {
+            localStorage.setItem(LOAN_STORAGE_KEY, JSON.stringify(store));
+        } catch (_) {}
+    }
+
+    function getUserLoanSummary(userId) {
+        const store = readLoanStore();
+        const entry = store[String(userId)];
+        return {
+            borrowed: Number(entry?.borrowed ?? 0),
+            owed: Number(entry?.owed ?? 0)
+        };
+    }
+
+    function recordLoanForUser(userId, amount) {
+        const store = readLoanStore();
+        const key = String(userId);
+        const current = getUserLoanSummary(userId);
+        const addedOwed = amount * (1 + LOAN_INTEREST_RATE);
+        store[key] = {
+            borrowed: current.borrowed + amount,
+            owed: current.owed + addedOwed
+        };
+        writeLoanStore(store);
+        return store[key];
+    }
+
+    function renderLoanTotals(userId) {
+        const summary = getUserLoanSummary(userId);
+        const el = document.getElementById("loanTotals");
+        if (!el) return;
+        el.textContent = `Totalt lån: ${formatMoney(summary.borrowed)} • Att betala tillbaka: ${formatMoney(summary.owed)}`;
+    }
+
+    function getPlayerLabel(userId) {
+        const name = userMap.get(Number(userId));
+        return name ? `${name} (#${userId})` : `User ${userId}`;
+    }
+
+    function updateWalletCard(balanceText, playerSub) {
+        document.getElementById("walletBalance").textContent = balanceText;
+        document.getElementById("walletPlayer").textContent = playerSub;
+    }
+
+    function showError(msg) {
+        const box = document.getElementById("errorBox");
+        if (!msg) {
+            box.style.display = "none";
+            box.textContent = "";
+            return;
+        }
+        box.style.display = "block";
+        box.textContent = msg;
+    }
+
+    async function loadGames() {
+        try {
+            const res = await fetch(GAMES_API);
+            if (!res.ok) return;
+            const games = await res.json();
+            if (Array.isArray(games) && games.length > 0) {
+                const select = document.getElementById("gameSelect");
+                select.innerHTML = games.map(g => {
+                    const mult = g.multiplier ? ` (${g.multiplier}x)` : "";
+                    const label = `${g.code || g.name || "GAME"}${mult}`;
+                    return `<option value="${g.id}" data-code="${g.code || g.name || "GAME"}">${label}</option>`;
+                }).join("");
+            }
+        } catch (_) {}
+    }
+
+    async function loadUsers() {
+        try {
+            const res = await fetch(USER_API);
+            if (!res.ok) return;
+            const users = await res.json();
+            if (Array.isArray(users)) {
+                userMap = new Map(
+                    users
+                        .filter(u => u && u.id != null && (u.username || u.name))
+                        .map(u => [Number(u.id), u.username || u.name])
+                );
+            }
+        } catch (_) {}
+    }
+
+    async function loadBalance({ silentIfMissing = true } = {}) {
+        const userId = Number(document.getElementById("userId").value) || 1;
+        renderLoanTotals(userId);
+        updateWalletCard("–", getPlayerLabel(userId));
+
+        try {
+            const res = await fetch(`${WALLET_API}/user/${userId}`);
+            if (!res.ok) {
+                currentBalance = null;
+                updateWalletCard("Ingen plånbok", getPlayerLabel(userId));
+                renderLoanTotals(userId);
+                if (!silentIfMissing) {
+                    showError(`Ingen plånbok hittades för ${getPlayerLabel(userId)} på :8082.`);
+                }
+                return;
+            }
+            const wallet = await res.json();
+            currentBalance = Number(wallet.balance);
+            currentCurrency = wallet.currency || "SEK";
+            updateWalletCard(
+                formatMoney(currentBalance, currentCurrency),
+                `${getPlayerLabel(userId)} • Plånbok #${wallet.id}`
+            );
+            renderLoanTotals(userId);
+            showError("");
+        } catch (_) {
+            currentBalance = null;
+            updateWalletCard("–", getPlayerLabel(userId));
+            renderLoanTotals(userId);
+        }
+    }
+
+    async function takeSmsLoan() {
+        const userId = Number(document.getElementById("userId").value) || 1;
+        const amount = Number(document.getElementById("smsLoanAmount").value);
+        const loanBtn = document.getElementById("smsLoanBtn");
+        const loanStatus = document.getElementById("loanStatus");
+
+        showError("");
+        if (!amount || amount <= 0) {
+            loanStatus.textContent = "Välj ett giltigt lånebelopp.";
+            return;
+        }
+
+        loanBtn.disabled = true;
+        loanStatus.textContent = `Handlägger blixtlån på ${amount.toLocaleString("sv-SE")} kr utan kreditkoll...`;
+
+        try {
+            const res = await fetch(TRANSACTION_API, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    userId,
+                    type: "DEPOSIT",
+                    amount,
+                    gameSessionId: null,
+                    description: "SMS-lån (6 666 % ränta)"
+                })
+            });
+
+            const text = await res.text();
+            let data = {};
+            try { data = JSON.parse(text); } catch (_) {}
+
+            if (!res.ok) {
+                const errMsg = data.message || data.error || text || `HTTP ${res.status}`;
+                loanStatus.textContent = `SMS-lånet nekades: ${errMsg}`;
+                return;
+            }
+
+            const updatedTotals = recordLoanForUser(userId, amount);
+            renderLoanTotals(userId);
+            loanStatus.textContent = `Beviljat! +${amount.toLocaleString("sv-SE")} kr till ${getPlayerLabel(userId)} • Total skuld: ${formatMoney(updatedTotals.owed)}.`;
+            await loadBalance({ silentIfMissing: false });
+        } catch (err) {
+            loanStatus.textContent = `Kunde inte betala ut SMS-lån: ${err.message}`;
+        } finally {
+            loanBtn.disabled = false;
+        }
+    }
+
+    function setAllIn() {
+        if (currentBalance != null && currentBalance > 0) {
+            document.getElementById("betAmount").value = currentBalance;
+        }
+    }
+
+    function toggleShowAll() {
+        showAllHistory = !showAllHistory;
+        renderHistory();
+    }
+
+    function renderHistory() {
+        const tbody = document.getElementById("historyBody");
+        const heading = document.getElementById("historyHeading");
+        const footer = document.getElementById("historyFooter");
+        const meta = document.getElementById("historyMeta");
+        const toggleBtn = document.getElementById("toggleHistoryBtn");
+
+        if (!historyRows.length) {
+            heading.textContent = "Senaste spelomgångar (5 senaste)";
+            footer.style.display = "none";
+            tbody.innerHTML = '<tr><td colspan="6" style="color: #94a3b8;">Inga spelomgångar spelade ännu.</td></tr>';
+            return;
+        }
+
+        const visibleRows = showAllHistory ? historyRows : historyRows.slice(0, 5);
+        heading.textContent = showAllHistory
+            ? "Alla spelomgångar"
+            : `Senaste spelomgångar (${visibleRows.length} senaste)`;
+
+        if (historyRows.length > 5) {
+            footer.style.display = "flex";
+            meta.textContent = showAllHistory
+                ? `Visar alla ${historyRows.length} spelomgångar.`
+                : `Visar ${visibleRows.length} av ${historyRows.length} spelomgångar.`;
+            toggleBtn.textContent = showAllHistory ? "Visa färre" : "Visa mer";
+        } else {
+            footer.style.display = "none";
+        }
+
+        tbody.innerHTML = visibleRows.map(r => {
+            const currency = r.currency || currentCurrency;
+            const outcomeAmount = r.won
+                ? `+${formatMoney(r.payout, currency)}`
+                : `-${formatMoney(r.bet, currency)}`;
+
+            return `
+          <tr>
+            <td>#${r.id}</td>
+            <td>${r.gameCode}</td>
+            <td>${r.player}</td>
+            <td>${formatMoney(r.bet, currency)}</td>
+            <td class="${r.won ? "tag-win" : "tag-loss"}">${r.won ? "VINST" : "FÖRLUST"}</td>
+            <td class="${r.won ? "tag-win" : "tag-loss"}">${outcomeAmount}</td>
+          </tr>
+        `;
+        }).join("");
+    }
+
+    function resolveOutcome(data, betAmount) {
+        const status = String(data.status || "").toUpperCase();
+        const payoutAmount = Number(data.payoutAmount ?? 0);
+
+        if (status === "WON" || status === "WIN" || status === "VINST") {
+            return { won: true, payout: payoutAmount > 0 ? payoutAmount : betAmount * 2 };
+        }
+        if (status === "LOST" || status === "LOSS" || status === "LOSE" || status === "FÖRLUST") {
+            return { won: false, payout: 0 };
+        }
+        if (payoutAmount > 0) {
+            return { won: true, payout: payoutAmount };
+        }
+        return { won: false, payout: 0 };
+    }
+
+    async function playRound() {
+        const userId = Number(document.getElementById("userId").value) || 1;
+        const select = document.getElementById("gameSelect");
+        const gameId = Number(select.value);
+        const fallbackGameCode = select.options[select.selectedIndex]?.dataset.code || "COIN_FLIP";
+        const betAmount = Number(document.getElementById("betAmount").value);
+
+        const playBtn = document.getElementById("playBtn");
+        const resultBox = document.getElementById("resultBox");
+        const coin = document.getElementById("coin");
+        const banner = document.getElementById("outcomeBanner");
+
+        showError("");
+
+        if (!betAmount || betAmount <= 0) {
+            showError("Ange en insats större än 0.");
+            return;
+        }
+
+        playBtn.disabled = true;
+        coin.className = "coin spinning";
+        coin.textContent = "SNURRAR";
+        banner.textContent = "Snurrar...";
+        resultBox.textContent = `Spelar ${fallbackGameCode} för ${formatMoney(betAmount)}...`;
+
+        try {
+            const [res] = await Promise.all([
+                fetch(PLAY_API, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ userId, gameId, betAmount })
+                }),
+                sleep(SPIN_DURATION_MS)
+            ]);
+
+            const text = await res.text();
+            let data = {};
+            try { data = JSON.parse(text); } catch (_) {}
+
+            if (!res.ok) {
+                coin.className = "coin";
+                coin.textContent = "SCAMINO";
+                banner.textContent = "Kunde inte spela";
+                showError(data.message || data.error || text || `Fel (${res.status})`);
+                return;
+            }
+
+            const gameCode = data.gameName || fallbackGameCode;
+            const { won, payout } = resolveOutcome(data, betAmount);
+
+            coin.className = won ? "coin win" : "coin loss";
+            coin.textContent = won ? "WIN" : "LOSS";
+            banner.textContent = won ? "DU VANN!" : "DU FÖRLORADE!";
+            resultBox.textContent = won
+                ? `Vinst i ${gameCode} (Vinst: ${formatMoney(payout)})`
+                : `Förlust i ${gameCode} (Vinst: ${formatMoney(0)})`;
+
+            await loadBalance({ silentIfMissing: true });
+
+            historyRows.unshift({
+                id: data.id ?? historyRows.length + 1,
+                gameCode,
+                player: getPlayerLabel(data.userId ?? userId),
+                bet: Number(data.betAmount ?? betAmount),
+                won,
+                payout: won ? payout : 0,
+                currency: currentCurrency
+            });
+            if (historyRows.length > MAX_STORED_HISTORY) {
+                historyRows.length = MAX_STORED_HISTORY;
+            }
+            saveHistory();
+            renderHistory();
+        } catch (err) {
+            coin.className = "coin";
+            coin.textContent = "SCAMINO";
+            banner.textContent = "Nätverksfel";
+            showError(err.message);
+        } finally {
+            playBtn.disabled = false;
+        }
+    }
+
+    async function onPlayerChange() {
+        await loadUsers();
+        await loadBalance({ silentIfMissing: true });
+    }
+
+    (async function init() {
+        loadSavedHistory();
+        renderHistory();
+        await Promise.all([loadUsers(), loadGames()]);
+        await loadBalance({ silentIfMissing: true });
+    })();
+</script>
+</body>
+</html>
