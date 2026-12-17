@@ -361,6 +361,8 @@ tbody tr:hover {
 main.landing-main {
     width: 92%;
     max-width: 780px;
+    margin: 0 auto;
+    padding: 24px 16px 56px;
 }
 
 .landing-hero {
