@@ -1,0 +1,29 @@
+# Databases for Scamino Casino.
+# matches game-service/src/main/resources/application.properties:
+#   spring.datasource.url=jdbc:postgresql://localhost:5432/scamino_game_db
+
+#   spring.datasource.username=postgres
+#   spring.datasource.password=ditt_losenord
+#
+# If you change password or databasename here, you have to change in application.properties accordingly.
+
+services:
+  game-db:
+    image: postgres:16
+    container_name: scamino-game-db
+    environment:
+      POSTGRES_DB: scamino_game_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ditt_losenord
+    ports:
+      - "5432:5432"
+    volumes:
+      - game-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d scamino_game_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  game-data:
