@@ -135,7 +135,7 @@ Repeat in a new terminal for `transaction-service` and `game-service`.
 
 ## Open the application
 
-- user-service with the start page and player management: <http://localhost:8081/>
+- user-service with the start page and player management: <http://localhost:8083/>
 
 
 ## API overview
